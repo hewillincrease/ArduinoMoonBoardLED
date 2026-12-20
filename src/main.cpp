@@ -1,30 +1,64 @@
 #include <HardwareBLESerial.h>
-#include <NeoPixelBus.h>
+#include <FastLED.h>
 #include <config.h>
+#include <ArduinoGraphics.h>
+#include <Arduino_LED_Matrix.h>
 
 HardwareBLESerial &bleSerial = HardwareBLESerial::getInstance();
 
-#ifdef GRB
-NeoPixelBus<NeoGrbFeature, Neo800KbpsMethod> strip(PixelCount, PixelPin);
-#else
-NeoPixelBus<NeoRgbFeature, Neo800KbpsMethod> strip(PixelCount, PixelPin);
-#endif
+CRGB leds[PixelCount];
 
-RgbColor red(BRIGHTNESS, 0, 0);
-RgbColor green(0, BRIGHTNESS, 0);
-RgbColor blue(0, 0, BRIGHTNESS);
-RgbColor yellow(ADDITIONAL_LED_BRIGHTNESS, ADDITIONAL_LED_BRIGHTNESS, 0);
-RgbColor cyan(0, BRIGHTNESS, BRIGHTNESS);
-RgbColor pink(BRIGHTNESS, 0, BRIGHTNESS/2);
-RgbColor violet(BRIGHTNESS/2, 0, BRIGHTNESS);
-RgbColor black(0);
+CRGB red(BRIGHTNESS, 0, 0);
+CRGB green(0, BRIGHTNESS, 0);
+CRGB blue(0, 0, BRIGHTNESS);
+CRGB yellow(ADDITIONAL_LED_BRIGHTNESS, ADDITIONAL_LED_BRIGHTNESS, 0);
+CRGB cyan(0, BRIGHTNESS, BRIGHTNESS);
+CRGB pink(BRIGHTNESS, 0, BRIGHTNESS/2);
+CRGB violet(BRIGHTNESS/2, 0, BRIGHTNESS);
+CRGB black(0);
 
 int state = 0; // Variable to store the current state of the problem string parser
 String problemstring = ""; // Variable to store the current problem string
 bool useadditionalled = false; // Variable to store the additional LED setting
 int problem_loaded_time = 0; // Variable to store the time when a problem was loaded
 
-void setup() {
+void animateStartupColor(const CRGB& color) {
+  fill_solid(leds, PixelCount, CRGB::Black);
+  leds[0] = color;
+  for (int i = 0; i < PixelCount; i++) {
+    if (i + 1 < PixelCount) {
+      leds[i + 1] = color;
+    }
+    leds[i] = CRGB::Black;
+    FastLED.show();
+    bleSerial.poll();
+    delay(10);
+  }
+}
+
+bool scrollMessage(const char* message) {
+  static ArduinoLEDMatrix matrix;
+  static bool initialized = false;
+
+  if (!initialized) {
+    if (!matrix.begin()) {
+      return false;
+    }
+    initialized = true;
+  }
+
+  matrix.beginDraw();
+  matrix.stroke(0xFFFFFFFF);
+  matrix.textScrollSpeed(100);
+  matrix.textFont(Font_5x7);
+  matrix.beginText(0, 1, 0xFFFFFF);
+  matrix.println(message);
+  matrix.endText(SCROLL_LEFT);
+  matrix.endDraw();
+  return true;
+}
+
+void setup(){
   Serial.begin(9600);
 
   if (!bleSerial.beginAndSetupBLE(BLUETOOTH_NAME)) { // Initialize BLE UART and check if it is successful
@@ -35,58 +69,31 @@ void setup() {
     }
   }
 
-  strip.Begin(); // Initialize LED strip
-  strip.Show(); // Good practice to call Show() in order to clear all LEDs
+  #ifdef GRB
+  FastLED.addLeds<WS2811, PixelPin, GRB>(leds, PixelCount);
+  #else
+  FastLED.addLeds<WS2811, PixelPin, RGB>(leds, PixelCount);
+  #endif
 
   // Test LEDs by cycling through the colors and then turning the LEDs off again
-  strip.SetPixelColor(0, green);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
-  strip.SetPixelColor(0, blue);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
-  strip.SetPixelColor(0, yellow);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
-  strip.SetPixelColor(0, cyan);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
-  strip.SetPixelColor(0, pink);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
-  strip.SetPixelColor(0, violet);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
-  strip.SetPixelColor(0, red);
-  for (int i = 0; i < PixelCount; i++) {
-    strip.ShiftRight(1);
-    strip.Show();
-    delay(10);
-  }
+  animateStartupColor(green);
+  animateStartupColor(blue);
+  animateStartupColor(yellow);
+  animateStartupColor(cyan);
+  animateStartupColor(pink);
+  animateStartupColor(violet);
+  animateStartupColor(red);
 
-  strip.ClearTo(black);
-  strip.Show();
+  fill_solid(leds, PixelCount, black);
+  FastLED.show();
 
   // Wait for the MoonBoard App to connect
-  while (!bleSerial);
+  while (!bleSerial) {
+    bleSerial.poll();
+  }
+
+  Serial.println("Connected!");
+  (void) scrollMessage("Connected!");
 }
 
 void loop() {
@@ -96,6 +103,7 @@ void loop() {
   // Check if message parts are available on the BLE UART
   while (bleSerial.available() > 0) {
     char c = bleSerial.read();
+    Serial.print(c); // Print the received character to the Serial Monitor for debugging
 
     // State 0: wait for configuration instructions (sent only if V2 option is enabled in app) or beginning of problem string
     if (state == 0) {
@@ -142,7 +150,7 @@ void loop() {
 
   // State 4: complete problem string received, start parsing
   if (state == 4) {
-    strip.ClearTo(black); // Turn off all LEDs in LED string
+    fill_solid(leds, PixelCount, black); // Turn off all LEDs in LED string
     Serial.println("\n---------");
     Serial.print("Problem string: ");
     Serial.println(problemstring);
@@ -173,12 +181,12 @@ void loop() {
           Serial.print(" --> ");
           Serial.print(additionallednumber);
           if (holdtype == 'S') { // Start hold
-            strip.SetPixelColor(additionallednumber, yellow);
+            leds[additionallednumber] = yellow;
             Serial.println(" (yellow)");
           }
           // Right, left, match, or foot hold
           if (holdtype == 'R' || holdtype == 'L' || holdtype == 'M' || holdtype =='F' || holdtype =='P') {
-            strip.SetPixelColor(additionallednumber, yellow);
+            leds[additionallednumber] = yellow;
             Serial.println(" (yellow)");
           }
           // Finish holds don't get an additional LED!
@@ -215,32 +223,32 @@ void loop() {
       Serial.print(" --> ");
       Serial.print(lednumber);
       if (holdtype == 'S') { // Start hold
-        strip.SetPixelColor(lednumber, green);
+        leds[lednumber] = green;
         Serial.println(" (green)");
       }
       if (holdtype == 'R' || holdtype =='P') { // Right hold
-        strip.SetPixelColor(lednumber, blue);
+        leds[lednumber] = blue;
         Serial.println(" (blue)");
       }
       if (holdtype == 'L') { // Left hold
-        strip.SetPixelColor(lednumber, violet);
+        leds[lednumber] = violet;
         Serial.println(" (violet)");
       }
       if (holdtype == 'M') { // Match hold
-        strip.SetPixelColor(lednumber, pink);
+        leds[lednumber] = pink;
         Serial.println(" (pink)");
       }
       if (holdtype == 'F') { // Foot hold
-        strip.SetPixelColor(lednumber, cyan);
+        leds[lednumber] = cyan;
         Serial.println(" (cyan)");
       }
       if (holdtype == 'E') { // End hold
-        strip.SetPixelColor(lednumber, red);
+        leds[lednumber] = red;
         Serial.println(" (red)");
       }
       
       if (pos == -1) { // Last hold has been processed!
-        strip.Show(); // Light up all hold (and additional) LEDs
+        FastLED.show(); // Light up all hold (and additional) LEDs
         problemstring = ""; // Reset problem string
         useadditionalled = false; // Reset additional LED option
         problem_loaded_time = millis(); // Set problem loaded time
@@ -258,8 +266,8 @@ void loop() {
     Serial.println("---------\n");
     Serial.println("Turning off LEDs due to inactivity");
 
-    strip.ClearTo(black); // Turn off all LEDs in LED string
-    strip.Show(); // Light up all hold (and additional) LEDs
+    fill_solid(leds, PixelCount, black); // Turn off all LEDs in LED string
+    FastLED.show(); // Light up all hold (and additional) LEDs
     problem_loaded_time = 0; // Reset problem loaded time
 
     Serial.println("---------\n");

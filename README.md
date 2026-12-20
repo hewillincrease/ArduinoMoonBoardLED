@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This project aims at providing an easy to use solution for building your own MoonBoard LED system using an Arduino. It is both compatible with a normal MoonBoard as well as with the MoonBoard Mini. You need an Arduino Nano 33 BLE (buy the original!), a WS2811 LED string with 25 cm wire length, and an appropriate power source. 
+This project aims at providing an easy to use solution for building your own MoonBoard LED system using an Arduino. It is both compatible with a normal MoonBoard as well as with the MoonBoard Mini. You need an Arduino Uno R4 WiFi, a WS2811 LED string with 25 cm wire length, and an appropriate power source.
 
 This project is compatible with the "new" MoonBoard app. All features (show beta, show lights above holds) of the app can be used. Multiple users can connect at the same time (multi user support).
 
@@ -19,7 +19,7 @@ Update (2026): It is compatible with the updated MoonBoard app version! However,
 
 ## Thanks
 
-All the heavy lifting in this project is done by two awesome libraries: NeoPixelBus (for the LED string) and HardwareBLESerial (for BLE functionality). They make it possible to keep this project quite short, easy to understand, and easily maintainable.
+FastLED drives the LED string, and HardwareBLESerial provides BLE functionality.
 
 ## Wiring
 
@@ -37,24 +37,16 @@ Note: You can use different lengths than 25 cm. If you use shorter cables, you m
 2. Install PlatformIO in Visual Studio Code.
 3. Download and open this project. To do so, either download it as a zip file or git clone it.
 4. Adjust config.h settings to your needs (Moonboard type, brightness).
-5. Compile and flash to an Arduino Nano 33 BLE.
+5. Compile and flash to an Arduino Uno R4 WiFi.
 6. Use the MoonBoard app to connect to the Arduino and show the problems on your board!
 
 ## How to use (Linux, command line)
 
-1. Download and install platformio
+1. Install PlatformIO
 ```
-curl -fsSL -o /tmp/get-platformio.py https://raw.githubusercontent.com/platformio/platformio-core-installer/master/get-platformio.py
-python3 /tmp/get-platformio.py
-
+python3 -m pip install platformio
 ```
-2. Download, install and configure arduino-cli
-```
-mkdir -p ~/apps/arduino-cli; cd ~/apps/arduino-cli
-curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-~/apps/arduino-cli/bin/arduino-cli core install arduino:mbed_nano
-```
-3. Clone the repository
+2. Clone the repository
 
 Press the green "Code" button on github and copy the HTTPS url.
 If you don't have `git` installed on your Linux distribution, please install it first.
@@ -63,26 +55,26 @@ mkdir -p ~/src; cd ~/src
 git clone Put_HTTPS_URL_here
 cd ArduinoMoonBoardLED/
 ```
-4. Adjust config.h
+3. Adjust config.h
 
 Follow the instructions in the file ~/src/ArduinoMoonBoardLED/src/config.h in order to adjust the configuration to your setup.
 
-5. Compile
+4. Compile the Uno R4 WiFi firmware
 ```
-~/.platformio/penv/bin/platformio run
-```
-
-6. Attach the Arduino Nano BLE to your computer using a MicroUSB cable and upload the firmware
-```
-~/apps/arduino-cli/bin/arduino-cli upload -p /dev/ttyACM0 -i .pio/build/nano33ble/firmware.bin
+pio run -e uno_r4_wifi
 ```
 
-7. Optional: connect to the console output of the Arduino to see connections and problems
+5. Attach the Arduino Uno R4 WiFi to your computer using a USB-C cable and upload the firmware
 ```
-~/apps/arduino-cli/bin/arduino-cli monitor -p /dev/ttyACM0
+pio run -e uno_r4_wifi -t upload
 ```
 
-8. Use the MoonBoard app to connect to the Arduino and show the problems on your board!
+6. Optional: connect to the console output of the Arduino to see connections and problems
+```
+pio device monitor -e uno_r4_wifi
+```
+
+7. Use the MoonBoard app to connect to the Arduino and show the problems on your board!
 
 ## Advanced: LED Mapping
 The most common LED wiring pattern goes like this (front view):
