@@ -36,6 +36,90 @@ void animateStartupColor(const CRGB& color) {
   }
 }
 
+void animateStartupColumns() {
+  const CRGB startupColors[] = {green, blue, yellow, cyan, pink, violet, red};
+  const uint8_t startupColorCount = 7;
+  const uint8_t boardColumnCount = 11;
+#ifdef MOONBOARD_MINI
+  const uint8_t holdsPerColumn = 12;
+#else
+  const uint8_t holdsPerColumn = 18;
+#endif
+
+  fill_solid(leds, PixelCount, CRGB::Black);
+
+  for (int leadingColumn = 0;
+       leadingColumn < boardColumnCount + startupColorCount - 1;
+       leadingColumn++) {
+    fill_solid(leds, PixelCount, CRGB::Black);
+
+    for (int colorIndex = 0; colorIndex < startupColorCount; colorIndex++) {
+      const int boardColumn = leadingColumn - colorIndex;
+      if (boardColumn < 0 || boardColumn >= boardColumnCount) {
+        continue;
+      }
+
+      for (int row = 0; row < holdsPerColumn; row++) {
+        const int holdNumber = boardColumn * holdsPerColumn + row;
+        if (holdNumber >= PixelCount) {
+          continue;
+        }
+
+        const int ledNumber = ledmapping[holdNumber];
+        if (ledNumber >= 0 && ledNumber < PixelCount) {
+          leds[ledNumber] = startupColors[colorIndex];
+        }
+      }
+    }
+
+    FastLED.show();
+    bleSerial.poll();
+    delay(150);
+  }
+}
+
+void animateStartupRows() {
+  const CRGB startupColors[] = {green, blue, yellow, cyan, pink, violet, red};
+  const uint8_t startupColorCount = 7;
+  const uint8_t boardColumnCount = 11;
+#ifdef MOONBOARD_MINI
+  const uint8_t boardRowCount = 12;
+#else
+  const uint8_t boardRowCount = 18;
+#endif
+
+  fill_solid(leds, PixelCount, CRGB::Black);
+
+  for (int leadingRow = 0;
+       leadingRow < boardRowCount + startupColorCount - 1;
+       leadingRow++) {
+    fill_solid(leds, PixelCount, CRGB::Black);
+
+    for (int colorIndex = 0; colorIndex < startupColorCount; colorIndex++) {
+      const int boardRow = leadingRow - colorIndex;
+      if (boardRow < 0 || boardRow >= boardRowCount) {
+        continue;
+      }
+
+      for (int column = 0; column < boardColumnCount; column++) {
+        const int holdNumber = column * boardRowCount + boardRow;
+        if (holdNumber >= PixelCount) {
+          continue;
+        }
+
+        const int ledNumber = ledmapping[holdNumber];
+        if (ledNumber >= 0 && ledNumber < PixelCount) {
+          leds[ledNumber] = startupColors[colorIndex];
+        }
+      }
+    }
+
+    FastLED.show();
+    bleSerial.poll();
+    delay(150);
+  }
+}
+
 bool scrollMessage(const char* message) {
   static ArduinoLEDMatrix matrix;
   static bool initialized = false;
@@ -75,14 +159,9 @@ void setup(){
   FastLED.addLeds<WS2811, PixelPin, RGB>(leds, PixelCount);
   #endif
 
-  // Test LEDs by cycling through the colors and then turning the LEDs off again
-  animateStartupColor(green);
-  animateStartupColor(blue);
-  animateStartupColor(yellow);
-  animateStartupColor(cyan);
-  animateStartupColor(pink);
-  animateStartupColor(violet);
-  animateStartupColor(red);
+  // Test LEDs by moving the color sequence across the board by column
+  animateStartupColumns();
+  animateStartupRows();
 
   fill_solid(leds, PixelCount, black);
   FastLED.show();
