@@ -152,7 +152,7 @@ static const uint8_t introBoardRowCount = 12;
 static const uint8_t introTextScale = 2;
 #else
 static const uint8_t introBoardRowCount = 18;
-static const uint8_t introTextScale = 3;
+static const uint8_t introTextScale = 2;
 #endif
 
 uint8_t introGlyphRow(char character, uint8_t row) {
@@ -238,7 +238,7 @@ void drawIntroBannerFrame(const String& message, int textX) {
 
             const int ledNumber = ledmapping[holdNumber];
             if (ledNumber >= 0 && ledNumber < PixelCount) {
-              leds[ledNumber] = cyan;
+              leds[ledNumber] = green;
             }
           }
         }
@@ -281,7 +281,7 @@ bool scrollIntroBanner(const String& message) {
     }
 
     drawIntroBannerFrame(message, textX);
-    if (waitForBluetooth(80)) {
+    if (waitForBluetooth(50)) {
       return true;
     }
   }
