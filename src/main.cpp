@@ -149,74 +149,113 @@ bool scrollMessage(String message) {
 static const uint8_t introBoardColumnCount = 11;
 #ifdef MOONBOARD_MINI
 static const uint8_t introBoardRowCount = 12;
-static const uint8_t introTextScale = 2;
 #else
 static const uint8_t introBoardRowCount = 18;
-static const uint8_t introTextScale = 2;
 #endif
+static const uint8_t introTextScale = 1;
+static const uint8_t introCharacterGap = 2;
+static const uint8_t introCharacterAdvance = 5 * introTextScale + introCharacterGap;
 
 uint8_t introGlyphRow(char character, uint8_t row) {
-  static const uint8_t font3x5[36][5] = {
-    {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7},
-    {5, 5, 7, 1, 1}, {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7}, {7, 1, 2, 2, 2},
-    {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7},
-    {2, 5, 7, 5, 5}, {6, 5, 6, 5, 6}, {3, 4, 4, 4, 3}, {6, 5, 5, 5, 6},
-    {7, 4, 6, 4, 7}, {7, 4, 6, 4, 4}, {3, 4, 5, 5, 3}, {5, 5, 7, 5, 5},
-    {7, 2, 2, 2, 7}, {1, 1, 1, 5, 2}, {5, 5, 6, 5, 5}, {4, 4, 4, 4, 7},
-    {5, 7, 7, 5, 5}, {5, 7, 7, 7, 5}, {2, 5, 5, 5, 2}, {6, 5, 6, 4, 4},
-    {2, 5, 5, 7, 3}, {6, 5, 6, 5, 5}, {3, 4, 2, 1, 6}, {7, 2, 2, 2, 2},
-    {5, 5, 5, 5, 7}, {5, 5, 5, 5, 2}, {5, 5, 7, 7, 5}, {5, 5, 2, 5, 5},
-    {5, 5, 2, 2, 2}, {7, 1, 2, 4, 7}
+  static const uint8_t font5x7[36][7] = {
+    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},
+    {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},
+    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},
+    {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E},
+    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02},
+    {0x1F, 0x10, 0x10, 0x1E, 0x01, 0x01, 0x1E},
+    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E},
+    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},
+    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},
+    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},
+    {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},
+    {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E},
+    {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E},
+    {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E},
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F},
+    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10},
+    {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F},
+    {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},
+    {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},
+    {0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C},
+    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},
+    {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F},
+    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11},
+    {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11},
+    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},
+    {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10},
+    {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D},
+    {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11},
+    {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E},
+    {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},
+    {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},
+    {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04},
+    {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A},
+    {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11},
+    {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04},
+    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F}
   };
 
-  if (row >= 5) {
+  if (row >= 7) {
     return 0;
   }
   if (character >= 'a' && character <= 'z') {
     character -= 'a' - 'A';
   }
   if (character >= '0' && character <= '9') {
-    return font3x5[character - '0'][row];
+    return font5x7[character - '0'][row];
   }
   if (character >= 'A' && character <= 'Z') {
-    return font3x5[10 + character - 'A'][row];
+    return font5x7[10 + character - 'A'][row];
   }
 
   switch (character) {
     case ' ': return 0;
-    case '.': return row == 4 ? 2 : 0;
-    case ',': return row == 3 ? 2 : (row == 4 ? 4 : 0);
-    case ':': return (row == 1 || row == 3) ? 2 : 0;
-    case ';': return row == 1 ? 2 : (row == 3 ? 2 : (row == 4 ? 4 : 0));
-    case '!': return (row == 0 || row == 1 || row == 2 || row == 4) ? 2 : 0;
-    case '?': return row == 0 ? 6 : (row == 1 ? 1 : (row == 2 ? 2 : (row == 4 ? 2 : 0)));
-    case '-': return row == 2 ? 7 : 0;
-    case '_': return row == 4 ? 7 : 0;
-    case '+': return row == 2 ? 7 : ((row == 1 || row == 3) ? 2 : 0);
-    case '/': return row < 2 ? 1 : (row == 2 ? 2 : 4);
-    case '(': return row == 0 || row == 4 ? 1 : 2;
-    case ')': return row == 0 || row == 4 ? 4 : 2;
-    case '=': return row == 1 || row == 3 ? 7 : 0;
-    case '\'': return row < 2 ? 2 : 0;
-    case '"': return row < 2 ? 5 : 0;
-    case '#': return row == 1 || row == 3 ? 7 : 5;
-    case '%': return row == 0 || row == 4 ? 5 : (row == 2 ? 2 : (row == 1 ? 1 : 4));
-    default: return row == 0 ? 6 : (row == 1 ? 1 : (row == 2 ? 2 : (row == 4 ? 2 : 0)));
+    case '.': return row == 6 ? 0x04 : 0;
+    case ',': return row == 5 ? 0x04 : (row == 6 ? 0x08 : 0);
+    case ':': return row == 2 || row == 5 ? 0x04 : 0;
+    case ';': return row == 2 || row == 5 ? 0x04 : (row == 6 ? 0x08 : 0);
+    case '!': return row < 5 || row == 6 ? 0x04 : 0;
+    case '?': return row == 0 ? 0x0E : (row == 1 ? 0x11 : (row == 2 ? 0x01 : (row == 3 ? 0x02 : (row == 4 ? 0x04 : (row == 6 ? 0x04 : 0)))));
+    case '-': return row == 3 ? 0x1F : 0;
+    case '_': return row == 6 ? 0x1F : 0;
+    case '+': return row == 2 || row == 4 ? 0x04 : (row == 3 ? 0x1F : 0);
+    case '/': return row == 0 ? 0x01 : (row == 1 ? 0x02 : (row == 2 ? 0x04 : (row == 3 ? 0x08 : 0x10)));
+    case '(': return row == 0 || row == 6 ? 0x02 : (row == 1 || row == 5 ? 0x04 : 0x08);
+    case ')': return row == 0 || row == 6 ? 0x08 : (row == 1 || row == 5 ? 0x04 : 0x02);
+    case '=': return row == 2 || row == 4 ? 0x1F : 0;
+    case '\'': return row < 2 ? 0x04 : 0;
+    case '"': return row < 2 ? 0x0A : 0;
+    case '#': return row == 1 || row == 3 || row == 5 ? 0x0A : (row == 2 || row == 4 ? 0x1F : 0);
+    case '%': return row == 0 || row == 1 ? 0x19 : (row == 2 ? 0x02 : (row == 3 ? 0x04 : (row == 4 ? 0x08 : 0x13)));
+    default: return row == 0 ? 0x0E : (row == 1 ? 0x11 : (row == 2 ? 0x01 : (row == 3 ? 0x02 : (row == 4 ? 0x04 : (row == 6 ? 0x04 : 0)))));
+  }
+}
+
+const CRGB& introBannerColor(uint32_t letterIndex) {
+  switch (letterIndex % 4) {
+    case 0: return green;
+    case 1: return cyan;
+    case 2: return red;
+    default: return yellow;
   }
 }
 
 void drawIntroBannerFrame(const String& message, int textX) {
   const int scale = introTextScale;
-  const int textTop = (introBoardRowCount - 5 * scale) / 2;
+  const int textTop = (introBoardRowCount - 7 * scale) / 2;
 
   fill_solid(leds, PixelCount, CRGB::Black);
 
+  uint32_t letterIndex = 0;
   for (int characterIndex = 0; characterIndex < message.length(); characterIndex++) {
-    const int characterLeft = textX + characterIndex * 4 * scale;
-    for (uint8_t glyphRow = 0; glyphRow < 5; glyphRow++) {
-      const uint8_t rowPattern = introGlyphRow(message.charAt(characterIndex), glyphRow);
-      for (uint8_t glyphColumn = 0; glyphColumn < 3; glyphColumn++) {
-        if (!(rowPattern & (1U << (2 - glyphColumn)))) {
+    const char character = message.charAt(characterIndex);
+    const CRGB& letterColor = introBannerColor(letterIndex);
+    const int characterLeft = textX + characterIndex * introCharacterAdvance;
+    for (uint8_t glyphRow = 0; glyphRow < 7; glyphRow++) {
+      const uint8_t rowPattern = introGlyphRow(character, glyphRow);
+      for (uint8_t glyphColumn = 0; glyphColumn < 5; glyphColumn++) {
+        if (!(rowPattern & (1U << (4 - glyphColumn)))) {
           continue;
         }
 
@@ -238,11 +277,14 @@ void drawIntroBannerFrame(const String& message, int textX) {
 
             const int ledNumber = ledmapping[holdNumber];
             if (ledNumber >= 0 && ledNumber < PixelCount) {
-              leds[ledNumber] = green;
+              leds[ledNumber] = letterColor;
             }
           }
         }
       }
+    }
+    if (character != ' ') {
+      letterIndex++;
     }
   }
 
@@ -271,7 +313,11 @@ bool waitForBluetooth(uint32_t durationMs) {
 
 bool scrollIntroBanner(const String& message) {
   const int scale = introTextScale;
-  const int textWidth = (static_cast<int>(message.length()) * 4 - 1) * scale;
+  const int characterCount = static_cast<int>(message.length());
+  const int characterAdvance = introCharacterAdvance;
+  const int textWidth = characterCount > 0
+    ? (characterCount - 1) * characterAdvance + 5 * scale
+    : 0;
 
   for (int textX = introBoardColumnCount; textX >= -textWidth; textX--) {
     ArduinoCloud.update();
