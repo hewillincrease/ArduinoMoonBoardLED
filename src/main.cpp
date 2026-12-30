@@ -103,7 +103,10 @@ void animateStartupRows() {
       }
 
       for (int column = 0; column < boardColumnCount; column++) {
-        const int holdNumber = column * boardRowCount + boardRow;
+        const int holdRow = (column % 2 == 0)
+          ? boardRowCount - 1 - boardRow
+          : boardRow;
+        const int holdNumber = column * boardRowCount + holdRow;
         if (holdNumber >= PixelCount) {
           continue;
         }
@@ -141,6 +144,151 @@ bool scrollMessage(String message) {
   matrix.endText(SCROLL_LEFT);
   matrix.endDraw();
   return true;
+}
+
+static const uint8_t introBoardColumnCount = 11;
+#ifdef MOONBOARD_MINI
+static const uint8_t introBoardRowCount = 12;
+static const uint8_t introTextScale = 2;
+#else
+static const uint8_t introBoardRowCount = 18;
+static const uint8_t introTextScale = 3;
+#endif
+
+uint8_t introGlyphRow(char character, uint8_t row) {
+  static const uint8_t font3x5[36][5] = {
+    {7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}, {7, 1, 7, 4, 7}, {7, 1, 7, 1, 7},
+    {5, 5, 7, 1, 1}, {7, 4, 7, 1, 7}, {7, 4, 7, 5, 7}, {7, 1, 2, 2, 2},
+    {7, 5, 7, 5, 7}, {7, 5, 7, 1, 7},
+    {2, 5, 7, 5, 5}, {6, 5, 6, 5, 6}, {3, 4, 4, 4, 3}, {6, 5, 5, 5, 6},
+    {7, 4, 6, 4, 7}, {7, 4, 6, 4, 4}, {3, 4, 5, 5, 3}, {5, 5, 7, 5, 5},
+    {7, 2, 2, 2, 7}, {1, 1, 1, 5, 2}, {5, 5, 6, 5, 5}, {4, 4, 4, 4, 7},
+    {5, 7, 7, 5, 5}, {5, 7, 7, 7, 5}, {2, 5, 5, 5, 2}, {6, 5, 6, 4, 4},
+    {2, 5, 5, 7, 3}, {6, 5, 6, 5, 5}, {3, 4, 2, 1, 6}, {7, 2, 2, 2, 2},
+    {5, 5, 5, 5, 7}, {5, 5, 5, 5, 2}, {5, 5, 7, 7, 5}, {5, 5, 2, 5, 5},
+    {5, 5, 2, 2, 2}, {7, 1, 2, 4, 7}
+  };
+
+  if (row >= 5) {
+    return 0;
+  }
+  if (character >= 'a' && character <= 'z') {
+    character -= 'a' - 'A';
+  }
+  if (character >= '0' && character <= '9') {
+    return font3x5[character - '0'][row];
+  }
+  if (character >= 'A' && character <= 'Z') {
+    return font3x5[10 + character - 'A'][row];
+  }
+
+  switch (character) {
+    case ' ': return 0;
+    case '.': return row == 4 ? 2 : 0;
+    case ',': return row == 3 ? 2 : (row == 4 ? 4 : 0);
+    case ':': return (row == 1 || row == 3) ? 2 : 0;
+    case ';': return row == 1 ? 2 : (row == 3 ? 2 : (row == 4 ? 4 : 0));
+    case '!': return (row == 0 || row == 1 || row == 2 || row == 4) ? 2 : 0;
+    case '?': return row == 0 ? 6 : (row == 1 ? 1 : (row == 2 ? 2 : (row == 4 ? 2 : 0)));
+    case '-': return row == 2 ? 7 : 0;
+    case '_': return row == 4 ? 7 : 0;
+    case '+': return row == 2 ? 7 : ((row == 1 || row == 3) ? 2 : 0);
+    case '/': return row < 2 ? 1 : (row == 2 ? 2 : 4);
+    case '(': return row == 0 || row == 4 ? 1 : 2;
+    case ')': return row == 0 || row == 4 ? 4 : 2;
+    case '=': return row == 1 || row == 3 ? 7 : 0;
+    case '\'': return row < 2 ? 2 : 0;
+    case '"': return row < 2 ? 5 : 0;
+    case '#': return row == 1 || row == 3 ? 7 : 5;
+    case '%': return row == 0 || row == 4 ? 5 : (row == 2 ? 2 : (row == 1 ? 1 : 4));
+    default: return row == 0 ? 6 : (row == 1 ? 1 : (row == 2 ? 2 : (row == 4 ? 2 : 0)));
+  }
+}
+
+void drawIntroBannerFrame(const String& message, int textX) {
+  const int scale = introTextScale;
+  const int textTop = (introBoardRowCount - 5 * scale) / 2;
+
+  fill_solid(leds, PixelCount, CRGB::Black);
+
+  for (int characterIndex = 0; characterIndex < message.length(); characterIndex++) {
+    const int characterLeft = textX + characterIndex * 4 * scale;
+    for (uint8_t glyphRow = 0; glyphRow < 5; glyphRow++) {
+      const uint8_t rowPattern = introGlyphRow(message.charAt(characterIndex), glyphRow);
+      for (uint8_t glyphColumn = 0; glyphColumn < 3; glyphColumn++) {
+        if (!(rowPattern & (1U << (2 - glyphColumn)))) {
+          continue;
+        }
+
+        for (int x = 0; x < scale; x++) {
+          const int boardColumn = characterLeft + glyphColumn * scale + x;
+          if (boardColumn < 0 || boardColumn >= introBoardColumnCount) {
+            continue;
+          }
+
+          for (int y = 0; y < scale; y++) {
+            const int boardRow = textTop + glyphRow * scale + y;
+            const int holdRow = (boardColumn % 2 == 0)
+              ? introBoardRowCount - 1 - boardRow
+              : boardRow;
+            const int holdNumber = boardColumn * introBoardRowCount + holdRow;
+            if (holdNumber < 0 || holdNumber >= PixelCount) {
+              continue;
+            }
+
+            const int ledNumber = ledmapping[holdNumber];
+            if (ledNumber >= 0 && ledNumber < PixelCount) {
+              leds[ledNumber] = cyan;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  FastLED.show();
+}
+
+bool waitForBluetooth(uint32_t durationMs) {
+  const uint32_t startTime = millis();
+  uint32_t lastCloudUpdate = startTime;
+
+  do {
+    bleSerial.poll();
+    if (bleSerial) {
+      return true;
+    }
+
+    if (millis() - lastCloudUpdate >= 100) {
+      ArduinoCloud.update();
+      lastCloudUpdate = millis();
+    }
+    delay(10);
+  } while (millis() - startTime < durationMs);
+
+  return false;
+}
+
+bool scrollIntroBanner(const String& message) {
+  const int scale = introTextScale;
+  const int textWidth = (static_cast<int>(message.length()) * 4 - 1) * scale;
+
+  for (int textX = introBoardColumnCount; textX >= -textWidth; textX--) {
+    ArduinoCloud.update();
+    bleSerial.poll();
+    if (bleSerial) {
+      return true;
+    }
+
+    drawIntroBannerFrame(message, textX);
+    if (waitForBluetooth(80)) {
+      return true;
+    }
+  }
+
+  fill_solid(leds, PixelCount, CRGB::Black);
+  FastLED.show();
+  return false;
 }
 
 void onIntroBannerChange()  {
@@ -208,8 +356,22 @@ void setup(){
   Serial.println("Waiting for MoonBoard App!");
   // Wait for the MoonBoard App to connect
   while (!bleSerial) {
-    bleSerial.poll();
+    if (introBanner.length() == 0) {
+      (void) waitForBluetooth(250);
+      continue;
+    }
+
+    const String banner = introBanner;
+    if (scrollIntroBanner(banner)) {
+      break;
+    }
+    if (waitForBluetooth(5000)) {
+      break;
+    }
   }
+
+  fill_solid(leds, PixelCount, CRGB::Black);
+  FastLED.show();
 
   (void) scrollMessage("Connected");
   Serial.println("Connected");
