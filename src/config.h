@@ -5,9 +5,10 @@
 #define BRIGHTNESS 64 // 0 to 255; needs to be divisible by 2!
 #define ADDITIONAL_LED_BRIGHTNESS 32 // 0 to 255
 
-#define RGB // Change this to GRB if your colors are off
+// Uncomment this if your colors are off
+// #define GRB
 
-#define BLUETOOTH_NAME "MoonBoard A" // Change this to give your MoonBoard a unique name
+#define BLUETOOTH_NAME "Palouse House of Pain" // Change this to give your MoonBoard a unique name
 
 #define AUTO_TURN_OFF false // Set to true if you want the LEDs to turn off after inactivity
 #define AUTO_TURN_OFF_MINUTES 30 // Set the number of minutes after which the LEDs should turn off if there is no activity

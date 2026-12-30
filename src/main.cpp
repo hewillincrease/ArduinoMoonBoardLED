@@ -3,6 +3,7 @@
 #include <config.h>
 #include <ArduinoGraphics.h>
 #include <Arduino_LED_Matrix.h>
+#include <thingProperties.h>
 
 HardwareBLESerial &bleSerial = HardwareBLESerial::getInstance();
 
@@ -120,7 +121,7 @@ void animateStartupRows() {
   }
 }
 
-bool scrollMessage(const char* message) {
+bool scrollMessage(String message) {
   static ArduinoLEDMatrix matrix;
   static bool initialized = false;
 
@@ -142,9 +143,46 @@ bool scrollMessage(const char* message) {
   return true;
 }
 
+void onIntroBannerChange()  {
+  // Add your code here to act upon IntroBanner change
+  Serial.println("IntroBanner changed to: " + introBanner);
+}
+
+void onModeSelectChange()  {
+  // Add your code here to act upon ModeSelect change
+}
+
+void configCloudAndNetwork() {
+    // Defined in thingProperties.h
+  initProperties();
+
+  // Connect to Arduino IoT Cloud
+  ArduinoCloud.begin(ArduinoIoTPreferredConnection);
+  
+  /*
+     The following function allows you to obtain more information
+     related to the state of network and IoT Cloud connection and errors
+     the higher number the more granular information you’ll get.
+     The default is 0 (only errors).
+     Maximum is 4
+ */
+  setDebugMessageLevel(2);
+  ArduinoCloud.printDebugInfo();
+}
+
 void setup(){
   Serial.begin(9600);
 
+  // This delay gives the chance to wait for a Serial Monitor without blocking if none is found
+  delay(1500);
+
+  Serial.println("Configuring Network");
+  configCloudAndNetwork();
+
+  // Get the latest cloud data
+  ArduinoCloud.update();
+
+  Serial.println("Setting up BLE");
   if (!bleSerial.beginAndSetupBLE(BLUETOOTH_NAME)) { // Initialize BLE UART and check if it is successful
     // This should never happen as it means that the BLE setup failed and the program cannot run!
     while (true) {
@@ -159,6 +197,7 @@ void setup(){
   FastLED.addLeds<WS2811, PixelPin, RGB>(leds, PixelCount);
   #endif
 
+  Serial.println("Displaying LED startup animation");
   // Test LEDs by moving the color sequence across the board by column
   animateStartupColumns();
   animateStartupRows();
@@ -166,16 +205,20 @@ void setup(){
   fill_solid(leds, PixelCount, black);
   FastLED.show();
 
+  Serial.println("Waiting for MoonBoard App!");
   // Wait for the MoonBoard App to connect
   while (!bleSerial) {
     bleSerial.poll();
   }
 
-  Serial.println("Connected!");
-  (void) scrollMessage("Connected!");
+  (void) scrollMessage("Connected");
+  Serial.println("Connected");
 }
 
 void loop() {
+  // Get the latest cloud data
+  ArduinoCloud.update();
+
   // Read messages from the BLE UART
   bleSerial.poll();
   

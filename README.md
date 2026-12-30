@@ -96,3 +96,5 @@ If you need to wire differently, you'll need to adjust the ledmapping[] array in
 ![arduino_wiring](https://user-images.githubusercontent.com/88741530/129411556-ead82345-6687-478b-b9a4-95f1d1ac40c2.jpg)
 ![wiring](https://github.com/FabianRig/ArduinoMoonBoardLED/assets/88741530/91c049ea-f41a-45a3-8c80-8d3ef9820e9d)
 
+https://docs.arduino.cc/tutorials/uno-r4-wifi/cloud-setup/
+https://docs.arduino.cc/resources/datasheets/ABX00087-datasheet.pdf
