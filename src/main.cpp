@@ -23,20 +23,6 @@ String problemstring = ""; // Variable to store the current problem string
 bool useadditionalled = false; // Variable to store the additional LED setting
 int problem_loaded_time = 0; // Variable to store the time when a problem was loaded
 
-void animateStartupColor(const CRGB& color) {
-  fill_solid(leds, PixelCount, CRGB::Black);
-  leds[0] = color;
-  for (int i = 0; i < PixelCount; i++) {
-    if (i + 1 < PixelCount) {
-      leds[i + 1] = color;
-    }
-    leds[i] = CRGB::Black;
-    FastLED.show();
-    bleSerial.poll();
-    delay(10);
-  }
-}
-
 void animateStartupColumns() {
   const CRGB startupColors[] = {green, blue, yellow, cyan, pink, violet, red};
   const uint8_t startupColorCount = 7;
@@ -74,8 +60,6 @@ void animateStartupColumns() {
     }
 
     FastLED.show();
-    bleSerial.poll();
-    delay(150);
   }
 }
 
@@ -119,8 +103,6 @@ void animateStartupRows() {
     }
 
     FastLED.show();
-    bleSerial.poll();
-    delay(150);
   }
 }
 
