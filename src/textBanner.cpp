@@ -254,7 +254,7 @@ void begin(CRGB* pixelBuffer, const int* ledMapping, uint16_t ledCount, uint8_t 
  * @param message Banner text, typically the cloud-synchronized intro banner.
  * @param bleSerial BLE serial connection to monitor for the app.
  */
-void waitForConnection(const String& message, HardwareBLESerial& bleSerial) {
+void scrollBanner(const String& message, HardwareBLESerial& bleSerial) {
   while (!bleSerial) {
     if (message.length() == 0) {
       (void) waitForBluetooth(bleSerial, 250);

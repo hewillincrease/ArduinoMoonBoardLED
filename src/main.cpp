@@ -197,7 +197,7 @@ void setup(){
 #else
   TextBanner::begin(leds, ledmapping, PixelCount, 18, green, cyan, red, yellow);
 #endif
-  TextBanner::waitForConnection(introBanner, bleSerial);
+  TextBanner::scrollBanner(introBanner, bleSerial);
 
   fill_solid(leds, PixelCount, CRGB::Black);
   FastLED.show();
