@@ -4,6 +4,7 @@
 #include <ArduinoGraphics.h>
 #include <Arduino_LED_Matrix.h>
 #include <thingProperties.h>
+#include "textBanner.h"
 
 HardwareBLESerial &bleSerial = HardwareBLESerial::getInstance();
 
@@ -128,197 +129,6 @@ bool scrollMessage(String message) {
   return true;
 }
 
-static const uint8_t introBoardColumnCount = 11;
-#ifdef MOONBOARD_MINI
-static const uint8_t introBoardRowCount = 12;
-#else
-static const uint8_t introBoardRowCount = 18;
-#endif
-static const uint8_t introTextScale = 1;
-static const uint8_t introCharacterGap = 2;
-static const uint8_t introCharacterAdvance = 5 * introTextScale + introCharacterGap;
-
-uint8_t introGlyphRow(char character, uint8_t row) {
-  static const uint8_t font5x7[36][7] = {
-    {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E},
-    {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},
-    {0x0E, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1F},
-    {0x1E, 0x01, 0x01, 0x0E, 0x01, 0x01, 0x1E},
-    {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02},
-    {0x1F, 0x10, 0x10, 0x1E, 0x01, 0x01, 0x1E},
-    {0x06, 0x08, 0x10, 0x1E, 0x11, 0x11, 0x0E},
-    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08},
-    {0x0E, 0x11, 0x11, 0x0E, 0x11, 0x11, 0x0E},
-    {0x0E, 0x11, 0x11, 0x0F, 0x01, 0x02, 0x0C},
-    {0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},
-    {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E},
-    {0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E},
-    {0x1E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1E},
-    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F},
-    {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10},
-    {0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F},
-    {0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11},
-    {0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},
-    {0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C},
-    {0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11},
-    {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F},
-    {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11},
-    {0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11},
-    {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},
-    {0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10},
-    {0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D},
-    {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11},
-    {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E},
-    {0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04},
-    {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E},
-    {0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04},
-    {0x11, 0x11, 0x11, 0x15, 0x15, 0x15, 0x0A},
-    {0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11},
-    {0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04},
-    {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F}
-  };
-
-  if (row >= 7) {
-    return 0;
-  }
-  if (character >= 'a' && character <= 'z') {
-    character -= 'a' - 'A';
-  }
-  if (character >= '0' && character <= '9') {
-    return font5x7[character - '0'][row];
-  }
-  if (character >= 'A' && character <= 'Z') {
-    return font5x7[10 + character - 'A'][row];
-  }
-
-  switch (character) {
-    case ' ': return 0;
-    case '.': return row == 6 ? 0x04 : 0;
-    case ',': return row == 5 ? 0x04 : (row == 6 ? 0x08 : 0);
-    case ':': return row == 2 || row == 5 ? 0x04 : 0;
-    case ';': return row == 2 || row == 5 ? 0x04 : (row == 6 ? 0x08 : 0);
-    case '!': return row < 5 || row == 6 ? 0x04 : 0;
-    case '?': return row == 0 ? 0x0E : (row == 1 ? 0x11 : (row == 2 ? 0x01 : (row == 3 ? 0x02 : (row == 4 ? 0x04 : (row == 6 ? 0x04 : 0)))));
-    case '-': return row == 3 ? 0x1F : 0;
-    case '_': return row == 6 ? 0x1F : 0;
-    case '+': return row == 2 || row == 4 ? 0x04 : (row == 3 ? 0x1F : 0);
-    case '/': return row == 0 ? 0x01 : (row == 1 ? 0x02 : (row == 2 ? 0x04 : (row == 3 ? 0x08 : 0x10)));
-    case '(': return row == 0 || row == 6 ? 0x02 : (row == 1 || row == 5 ? 0x04 : 0x08);
-    case ')': return row == 0 || row == 6 ? 0x08 : (row == 1 || row == 5 ? 0x04 : 0x02);
-    case '=': return row == 2 || row == 4 ? 0x1F : 0;
-    case '\'': return row < 2 ? 0x04 : 0;
-    case '"': return row < 2 ? 0x0A : 0;
-    case '#': return row == 1 || row == 3 || row == 5 ? 0x0A : (row == 2 || row == 4 ? 0x1F : 0);
-    case '%': return row == 0 || row == 1 ? 0x19 : (row == 2 ? 0x02 : (row == 3 ? 0x04 : (row == 4 ? 0x08 : 0x13)));
-    default: return row == 0 ? 0x0E : (row == 1 ? 0x11 : (row == 2 ? 0x01 : (row == 3 ? 0x02 : (row == 4 ? 0x04 : (row == 6 ? 0x04 : 0)))));
-  }
-}
-
-const CRGB& introBannerColor(uint32_t letterIndex) {
-  switch (letterIndex % 4) {
-    case 0: return green;
-    case 1: return cyan;
-    case 2: return red;
-    default: return yellow;
-  }
-}
-
-void drawIntroBannerFrame(const String& message, int textX) {
-  const int scale = introTextScale;
-  const int textTop = (introBoardRowCount - 7 * scale) / 2;
-
-  fill_solid(leds, PixelCount, CRGB::Black);
-
-  uint32_t letterIndex = 0;
-  for (int characterIndex = 0; characterIndex < message.length(); characterIndex++) {
-    const char character = message.charAt(characterIndex);
-    const CRGB& letterColor = introBannerColor(letterIndex);
-    const int characterLeft = textX + characterIndex * introCharacterAdvance;
-    for (uint8_t glyphRow = 0; glyphRow < 7; glyphRow++) {
-      const uint8_t rowPattern = introGlyphRow(character, glyphRow);
-      for (uint8_t glyphColumn = 0; glyphColumn < 5; glyphColumn++) {
-        if (!(rowPattern & (1U << (4 - glyphColumn)))) {
-          continue;
-        }
-
-        for (int x = 0; x < scale; x++) {
-          const int boardColumn = characterLeft + glyphColumn * scale + x;
-          if (boardColumn < 0 || boardColumn >= introBoardColumnCount) {
-            continue;
-          }
-
-          for (int y = 0; y < scale; y++) {
-            const int boardRow = textTop + glyphRow * scale + y;
-            const int holdRow = (boardColumn % 2 == 0)
-              ? introBoardRowCount - 1 - boardRow
-              : boardRow;
-            const int holdNumber = boardColumn * introBoardRowCount + holdRow;
-            if (holdNumber < 0 || holdNumber >= PixelCount) {
-              continue;
-            }
-
-            const int ledNumber = ledmapping[holdNumber];
-            if (ledNumber >= 0 && ledNumber < PixelCount) {
-              leds[ledNumber] = letterColor;
-            }
-          }
-        }
-      }
-    }
-    if (character != ' ') {
-      letterIndex++;
-    }
-  }
-
-  FastLED.show();
-}
-
-bool waitForBluetooth(uint32_t durationMs) {
-  const uint32_t startTime = millis();
-  uint32_t lastCloudUpdate = startTime;
-
-  do {
-    bleSerial.poll();
-    if (bleSerial) {
-      return true;
-    }
-
-    if (millis() - lastCloudUpdate >= 100) {
-      ArduinoCloud.update();
-      lastCloudUpdate = millis();
-    }
-    delay(10);
-  } while (millis() - startTime < durationMs);
-
-  return false;
-}
-
-bool scrollIntroBanner(const String& message) {
-  const int scale = introTextScale;
-  const int characterCount = static_cast<int>(message.length());
-  const int characterAdvance = introCharacterAdvance;
-  const int textWidth = characterCount > 0
-    ? (characterCount - 1) * characterAdvance + 5 * scale
-    : 0;
-
-  for (int textX = introBoardColumnCount; textX >= -textWidth; textX--) {
-    ArduinoCloud.update();
-    bleSerial.poll();
-    if (bleSerial) {
-      return true;
-    }
-
-    drawIntroBannerFrame(message, textX);
-    if (waitForBluetooth(50)) {
-      return true;
-    }
-  }
-
-  fill_solid(leds, PixelCount, CRGB::Black);
-  FastLED.show();
-  return false;
-}
-
 void onIntroBannerChange()  {
   // Add your code here to act upon IntroBanner change
   Serial.println("IntroBanner changed to: " + introBanner);
@@ -382,21 +192,12 @@ void setup(){
   FastLED.show();
 
   Serial.println("Waiting for MoonBoard App!");
-  // Wait for the MoonBoard App to connect
-  while (!bleSerial) {
-    if (introBanner.length() == 0) {
-      (void) waitForBluetooth(250);
-      continue;
-    }
-
-    const String banner = introBanner;
-    if (scrollIntroBanner(banner)) {
-      break;
-    }
-    if (waitForBluetooth(5000)) {
-      break;
-    }
-  }
+#ifdef MOONBOARD_MINI
+  TextBanner::begin(leds, ledmapping, PixelCount, 12, green, cyan, red, yellow);
+#else
+  TextBanner::begin(leds, ledmapping, PixelCount, 18, green, cyan, red, yellow);
+#endif
+  TextBanner::waitForConnection(introBanner, bleSerial);
 
   fill_solid(leds, PixelCount, CRGB::Black);
   FastLED.show();
