@@ -156,59 +156,24 @@ void drawFrame(const String& message, int textX) {
 }
 
 /**
- * Polls Bluetooth while allowing the IoT Cloud client to update periodically.
- *
- * @param bleSerial BLE serial connection to poll.
- * @param durationMs Maximum time to wait, in milliseconds.
- * @return True if Bluetooth connects before the wait ends; otherwise false.
- */
-bool waitForBluetooth(HardwareBLESerial& bleSerial, uint32_t durationMs) {
-  const uint32_t startTime = millis();
-  uint32_t lastCloudUpdate = startTime;
-
-  do {
-    bleSerial.poll();
-    if (bleSerial) {
-      return true;
-    }
-
-    if (millis() - lastCloudUpdate >= 100) {
-      ArduinoCloud.update();
-      lastCloudUpdate = millis();
-    }
-    delay(10);
-  } while (millis() - startTime < durationMs);
-
-  return false;
-}
-
-/**
- * Scrolls one complete message across the board unless Bluetooth connects.
+ * Draws the next one-pixel step of the message's scrolling animation.
  *
  * @param message Text to scroll.
- * @param bleSerial BLE serial connection used to detect the app connection.
- * @return True if a connection interrupts the scroll; false if it completes.
+ * @return True when the final step has been drawn; otherwise false.
  */
-bool scroll(const String& message, HardwareBLESerial& bleSerial) {
+bool scroll(const String& message) {
+  static int textX = boardColumnCount;
   const int textWidth = message.length() > 0
     ? (static_cast<int>(message.length()) - 1) * characterAdvance + 5
     : 0;
 
-  for (int textX = boardColumnCount; textX >= -textWidth; textX--) {
-    ArduinoCloud.update();
-    bleSerial.poll();
-    if (bleSerial) {
-      return true;
-    }
-
-    drawFrame(message, textX);
-    if (waitForBluetooth(bleSerial, scrollStepDelayMs)) {
-      return true;
-    }
+  drawFrame(message, textX);
+  if (textX <= -textWidth) {
+    textX = boardColumnCount;
+    return true;
   }
 
-  fill_solid(leds, pixelCount, CRGB::Black);
-  FastLED.show();
+  textX--;
   return false;
 }
 
@@ -249,28 +214,86 @@ void begin(CRGB* pixelBuffer, const int* ledMapping, uint16_t ledCount, uint8_t 
  *
  * The cloud client and BLE connection are serviced during scrolling and
  * between repetitions. An empty message leaves the board blank while waiting.
- * The LED buffer is cleared before this function returns.
+ * The function returns once the BLE connection is detected.
  *
  * @param message Banner text, typically the cloud-synchronized intro banner.
  * @param bleSerial BLE serial connection to monitor for the app.
  */
 void scrollBanner(const String& message, HardwareBLESerial& bleSerial) {
+  // Keep the text fixed during a scroll; take a new copy after the cycle ends.
+  String currentMessage = message;
+  // The empty-message and repeat-pause paths service the cloud at this interval.
+  uint32_t lastCloudUpdate = millis();
+
+  // This method owns BLE polling so a connection can stop the banner promptly.
   while (!bleSerial) {
-    if (message.length() == 0) {
-      (void) waitForBluetooth(bleSerial, 250);
+    if (currentMessage.length() == 0) {
+      // With no banner text, keep the board blank and check for a connection.
+      bleSerial.poll();
+      if (bleSerial) {
+        break;
+      }
+
+      // Cloud updates may provide the first banner message while we wait.
+      if (millis() - lastCloudUpdate >= 100) {
+        ArduinoCloud.update();
+        lastCloudUpdate = millis();
+      }
+      currentMessage = message;
+      delay(10);
       continue;
     }
 
-    const String currentMessage = message;
-    if (scroll(currentMessage, bleSerial)) {
+    // scroll() draws exactly one horizontal pixel-step and reports cycle end.
+    const bool messageComplete = scroll(currentMessage);
+    // Check BLE after every step rather than waiting for the whole message.
+    bleSerial.poll();
+    if (bleSerial) {
       break;
     }
-    if (waitForBluetooth(bleSerial, connectionPauseMs)) {
+
+    // Keep cloud properties current while the message is moving.
+    ArduinoCloud.update();
+    lastCloudUpdate = millis();
+    // Pace the next pixel-step, then check BLE again before drawing it.
+    delay(scrollStepDelayMs);
+    bleSerial.poll();
+    if (bleSerial) {
       break;
     }
+
+    // Continue stepping until the message has moved completely off the board.
+    if (!messageComplete) {
+      continue;
+    }
+
+    // Leave a blank board during the pause between complete scrolls.
+    fill_solid(leds, pixelCount, CRGB::Black);
+    FastLED.show();
+
+    // Keep BLE responsive and service cloud changes during the repeat pause.
+    const uint32_t pauseStartTime = millis();
+    while (millis() - pauseStartTime < connectionPauseMs) {
+      bleSerial.poll();
+      if (bleSerial) {
+        break;
+      }
+
+      if (millis() - lastCloudUpdate >= 100) {
+        ArduinoCloud.update();
+        lastCloudUpdate = millis();
+      }
+      delay(10);
+    }
+    if (bleSerial) {
+      break;
+    }
+
+    // Use any updated cloud message for the next full scroll.
+    currentMessage = message;
   }
-  
-  // If we reach this point then we are Connected!
+
+  // Return to setup after BLE connects; setup handles the post-wait LED display.
 }
 
 }
